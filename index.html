@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="canonical" href="https://wangfuquan0905.github.io/SD-MJX/">
+  <title>SD-MJX: Shape-Differentiable Rigid Contact Simulation for Real-to-Sim</title>
+  <meta name="author" content="Fuquan Wang, Zihao Lu, Yifan Zhu">
+  <meta name="description" content="SD-MJX computes gradients with respect to geometric parameters and balances forward simulation speed with gradient accuracy.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>SD-MJX: <span>Shape-Differentiable</span> Rigid Contact <br>Simulation for <span>Real-to-Sim</span></h1>
+    <ul class="authors" aria-label="Authors">
+      <li>Fuquan Wang</li>
+      <li>Zihao Lu</li>
+      <li>Yifan Zhu</li>
+    </ul>
+    <nav aria-label="Project links">
+      <a href="SD-MJX.pdf" title="Read the SD-MJX paper (PDF)" target="_blank" rel="noopener noreferrer">[Paper]</a>
+      <a href="https://github.com/wangfuquan0905/SD-MJX" title="View the SD-MJX repository" target="_blank" rel="noopener noreferrer">[GitHub]</a>
+      <a href="https://github.com/wangfuquan0905/SD-MJX/releases/latest" title="Download SD-MJX and the experimental results" target="_blank" rel="noopener noreferrer">[Downloads]</a>
+    </nav>
+  </header>
+
+  <section>
+    <h2>Abstract</h2>
+    <p>We present SD-MJX, a rigid-body simulator that computes gradients of simulated trajectories with respect to geometric parameters such as mesh vertex coordinates. By combining a differentiable four-point contact model with MuJoCo MJX dynamics, SD-MJX strikes a balance between forward simulation speed and gradient accuracy. We use these gradients to refine object shapes from observations of static and dynamic scenes.</p>
+  </section>
+
+  <section>
+    <h2>Real-to-sim experiments</h2>
+    <figure>
+      <a href="assets/static.png">
+        <img src="assets/static.png" width="1571" height="702" alt="Four tabletop scenes. Each column shows the input photograph, a simulation before shape optimization, and a simulation after optimization.">
+      </a>
+      <figcaption><strong>Static stability.</strong> We replayed four SPARCS scenes from rest for 60 seconds in MuJoCo. Shape optimization reduced the maximum object displacement in all four scenes, from a range of <span>48.30–208.80 mm</span> to <span>2.29–33.95 mm</span>.</figcaption>
+    </figure>
+    <details>
+      <summary>Results by scene</summary>
+      <table aria-label="SD-MJX static scene results">
+        <thead>
+          <tr><th scope="col">Scene</th><th scope="col">Peak energy<br>(J)</th><th scope="col">Max. drift<br>(mm)</th><th scope="col">Training<br>(min)</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">001</th><td>5.06 × 10<sup>−4</sup></td><td>2.29</td><td>18.08</td></tr>
+          <tr><th scope="row">002</th><td>1.02 × 10<sup>−2</sup></td><td>3.73</td><td>10.27</td></tr>
+          <tr><th scope="row">003</th><td>9.02 × 10<sup>−4</sup></td><td>33.95</td><td>11.80</td></tr>
+          <tr><th scope="row">004</th><td>2.07 × 10<sup>−2</sup></td><td>2.87</td><td>25.32</td></tr>
+        </tbody>
+      </table>
+      <p>We measured peak total kinetic energy over the first second and maximum displacement of any body origin over the full 60 seconds. MuJoCo used a 1 ms step for this evaluation.</p>
+    </details>
+    <figure>
+      <a href="assets/cup.png">
+        <img src="assets/cup.png" width="768" height="221" alt="The real push and the cup with its handle, followed by the reconstructed shape before and after optimization.">
+      </a>
+      <figcaption><strong>Fitting a cup’s motion.</strong> The initial reconstruction missed the handle. With the robot’s motion fixed, we optimized 287 mesh vertices to match the cup’s position in four RGB frames over 0.3 seconds. The planar trajectory RMS error fell from <span>4.234 mm</span> to <span>0.524 mm</span> in this interval, a reduction of <span>87.6%</span>.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Simulation benchmarks</h2>
+    <p>We compared SD-MJX with native MJX in 20 scenes, each simulated for 1,000 steps at 5 ms per step. The median relative RMS position difference was 0.802%. The difference was below 1% in 10 scenes and below 5% in 14.</p>
+    <figure>
+      <a href="assets/runtime.png">
+        <img src="assets/runtime.png" width="768" height="451" loading="lazy" alt="Median forward step time on an RTX 5090 as object count and mesh complexity increase. At 20 objects, MJX takes 8.57 ms, SD-MJX takes 13.11 ms with CFD off and 109.15 ms with CFD on.">
+      </a>
+      <figcaption><strong>Forward step time.</strong> Each point shows the median of 200 timed steps on an RTX 5090. With contacts from distance (CFD) enabled, SD-MJX evaluates every object pair. With CFD disabled, SD-MJX uses the same candidate pairs as native MJX.</figcaption>
+    </figure>
+    <details>
+      <summary>Gradient and parameter estimation timings</summary>
+      <p><strong>Gradients.</strong> For eight objects with 100 faces each and CFD disabled, computing gradients increased the time per step by 47.20% over a forward step alone.</p>
+      <p><strong>Parameter estimation.</strong> Using 100-step trajectories, we recovered the friction coefficient of a sliding cube in 5.22 s and the mass of a colliding cube in 5.29 s. Both relative errors were below 10<sup>−8</sup>.</p>
+    </details>
+  </section>
+
+  <footer>
+    <h2>Supplementary material</h2>
+    <p><a href="assets/cup.mp4">Cup pushing</a> shows the initial shape on the left and the optimized shape on the right.</p>
+    <p><a href="assets/stack.mp4">Offset stack</a> and <a href="assets/roll.mp4">Rolling sphere</a> compare native MJX (left) with SD-MJX (right). <a href="assets/forward.csv" download>Position differences for all 20 scenes (CSV)</a>.</p>
+  </footer>
+</main>
+</body>
+</html>
