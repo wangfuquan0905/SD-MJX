@@ -1,0 +1,7 @@
+include LICENSE NOTICE
+include CHANGELOG.md
+recursive-include docs *.md
+recursive-include docs/figures *.png
+recursive-include docs/data *.csv
+recursive-include examples *.py
+recursive-include tests *.py

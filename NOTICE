@@ -1,0 +1,13 @@
+SD-MJX
+
+The collision and dynamics adapters follow the MuJoCo MJX stage order,
+contact grouping and elliptic force equations. They have been modified
+to use SD-MJX contact geometry and implicit derivatives.
+MuJoCo MJX, Copyright 2023 DeepMind Technologies Limited.
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The optional contacts-from-distance gradient follows Paulus et al.,
+"Differentiable Simulation of Hard Contacts with Soft Gradients for
+Learning and Control" and DiffMJX (https://github.com/martius-lab/diffmjx,
+Apache-2.0). The implementation uses local elliptic rows and an optional
+boundary-matched continuation.

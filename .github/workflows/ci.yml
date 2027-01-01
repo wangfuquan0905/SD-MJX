@@ -1,0 +1,51 @@
+name: Package and test
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.11"
+            dependencies: ""
+          - python: "3.12"
+            dependencies: ""
+          - python: "3.11"
+            dependencies: "jax==0.10.0 jaxlib==0.10.0 numpy==2.0.0"
+    env:
+      JAX_PLATFORMS: cpu
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the frozen numerical baseline
+        run: sha256sum --check .github/frozen-runtime.sha256
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install build ruff pytest
+      - run: ruff check src tests examples && ruff format --check src tests examples
+      - run: python -m build
+      - run: python -m pip install dist/*.whl ${{ matrix.dependencies }} && python -m pip check
+      - run: sdmjx-check
+      - run: python -I -m pytest -q
+      - name: Run examples against the installed wheel
+        run: |
+          python -I examples/interop.py
+          python -I examples/native_step.py
+          python -I examples/control_callback.py
+          python -I examples/native_state.py
+          python -I examples/shape_gradient.py
+          python -I examples/rollout.py
